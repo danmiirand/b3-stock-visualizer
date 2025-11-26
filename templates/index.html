@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8 mx-auto text-center">
+        <h1 class="display-4 fw-bold mb-3">Ações Brasileiras</h1>
+        <p class="lead text-muted mb-4">Acompanhe o mercado em tempo real</p>
+        <form action="{{ url_for('main.index') }}" method="get" class="d-flex justify-content-center">
+            <div class="input-group w-75">
+                <span class="input-group-text bg-dark border-secondary"><i class="fas fa-search"></i></span>
+                <input type="text" name="search" class="form-control bg-dark text-light border-secondary"
+                    placeholder="Buscar por ticker (ex: PETR4)..." value="{{ search }}">
+                <button class="btn btn-success" type="submit">Buscar</button>
+            </div>
+        </form>
+
+        <!-- Tabs Navigation -->
+        <ul class="nav nav-tabs justify-content-center mb-4 border-secondary" id="myTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active text-light" id="stocks-tab" data-bs-toggle="tab" data-bs-target="#stocks"
+                    type="button" role="tab" aria-controls="stocks" aria-selected="true">Ações</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link text-light" id="market-tab" data-bs-toggle="tab" data-bs-target="#market"
+                    type="button" role="tab" aria-controls="market" aria-selected="false">Visão Geral do
+                    Mercado</button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="myTabContent">
+            <!-- Stocks Tab -->
+            <div class="tab-pane fade show active" id="stocks" role="tabpanel" aria-labelledby="stocks-tab">
+                <!-- Filters -->
+                <div class="d-flex justify-content-center gap-3 flex-wrap mb-4">
+                    <div class="btn-group" role="group" aria-label="Status Filter">
+                        <input type="radio" class="btn-check" name="statusFilter" id="statusAll" autocomplete="off"
+                            checked onchange="filterStocks()">
+                        <label class="btn btn-outline-secondary" for="statusAll">Todos</label>
+
+                        <input type="radio" class="btn-check" name="statusFilter" id="statusUp" autocomplete="off"
+                            onchange="filterStocks()">
+                        <label class="btn btn-outline-success" for="statusUp">Em Alta</label>
+
+                        <input type="radio" class="btn-check" name="statusFilter" id="statusDown" autocomplete="off"
+                            onchange="filterStocks()">
+                        <label class="btn btn-outline-danger" for="statusDown">Em Baixa</label>
+                    </div>
+
+                    <div class="dropdown">
+                        <button class="btn btn-outline-light dropdown-toggle" type="button" id="sortDropdown"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                            Ordenar por
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-dark" aria-labelledby="sortDropdown">
+                            <li><a class="dropdown-item" href="#" onclick="sortStocks('name')">Nome (A-Z)</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="sortStocks('priceDesc')">Preço
+                                    (Maior-Menor)</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="sortStocks('priceAsc')">Preço
+                                    (Menor-Maior)</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="sortStocks('changeDesc')">Variação
+                                    (Maior-Menor)</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="sortStocks('changeAsc')">Variação
+                                    (Menor-Maior)</a></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" id="stock-grid">
+                    {% for stock in stocks %}
+                    <div class="col stock-item" data-name="{{ stock.stock }}" data-price="{{ stock.close }}"
+                        data-change="{{ stock.change }}">
+                        <div class="card h-100 stock-card bg-dark border-secondary shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h5 class="card-title fw-bold mb-0">{{ stock.stock }}</h5>
+                                    <span class="badge {{ 'bg-success' if stock.change >= 0 else 'bg-danger' }}">
+                                        {{ stock.change }}%
+                                    </span>
+                                </div>
+                                <h6 class="card-subtitle mb-2 text-muted">{{ stock.name }}</h6>
+                                <div class="d-flex justify-content-between align-items-end mt-3">
+                                    <h3 class="mb-0">R$ {{ stock.close }}</h3>
+                                    <a href="{{ url_for('main.details', ticker=stock.stock) }}"
+                                        class="btn btn-outline-light btn-sm stretched-link">Detalhes</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="col-12 text-center">
+                        <p class="text-muted">Nenhuma ação encontrada.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Market Overview Tab -->
+            <div class="tab-pane fade" id="market" role="tabpanel" aria-labelledby="market-tab">
+                <div class="row g-4">
+                    {% for index in indices %}
+                    <div class="col-md-4">
+                        <div class="card h-100 bg-dark border-secondary shadow-sm">
+                            <div class="card-body text-center">
+                                <h5 class="card-title fw-bold mb-3">{{ index.symbol }}</h5>
+                                <h6 class="text-muted mb-4">{{ index.longName }}</h6>
+                                <h2
+                                    class="fw-bold mb-2 {{ 'text-success' if index.regularMarketChangePercent >= 0 else 'text-danger' }}">
+                                    {{ index.regularMarketPrice }}
+                                </h2>
+                                <span
+                                    class="badge {{ 'bg-success' if index.regularMarketChangePercent >= 0 else 'bg-danger' }} fs-6">
+                                    {{ index.regularMarketChangePercent }}%
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="col-12 text-center">
+                        <p class="text-muted">Índices não disponíveis no momento.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Comparison Chart -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="card bg-dark border-secondary">
+                            <div class="card-header border-secondary d-flex justify-content-between align-items-center">
+                                <h5 class="mb-0">Comparativo de Performance (30 Dias)</h5>
+                                <div class="d-flex gap-2">
+                                    <input type="text" id="tickerInput"
+                                        class="form-control form-control-sm bg-dark text-light border-secondary"
+                                        placeholder="Ticker (ex: PETR4)">
+                                    <button class="btn btn-sm btn-success"
+                                        onclick="addStockToChart()">Adicionar</button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="clearChart()">Limpar</button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="marketChart" style="height: 400px;"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
